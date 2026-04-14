@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iMessage Plugin for Claude Code</title>
+  <meta name="description" content="Read-only access to your macOS iMessage/SMS/RCS history from Claude Code. Browse conversations, search messages, and inspect attachments with natural language.">
+  <meta property="og:title" content="iMessage Plugin for Claude Code">
+  <meta property="og:description" content="Your chat history, one prompt away. Read-only SQL access to Messages.app from Claude Code — stays entirely on your machine.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jondwillis.github.io/imessage-plugin/">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "iMessage Plugin for Claude Code",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --border: #222;
+      --text: #e5e5e5;
+      --text-muted: #888;
+      --accent: #3ea6ff;
+      --accent-dim: #3ea6ff20;
+      --code-bg: #1a1a1a;
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* NAV */
+    nav {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+    nav .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    nav .logo {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    nav .links {
+      display: flex;
+      gap: 20px;
+      font-size: 0.875rem;
+    }
+    nav .links a { color: var(--text-muted); }
+    nav .links a:hover { color: var(--text); text-decoration: none; }
+
+    /* HERO */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: 2.75rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .hero .subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin: 0 auto 32px;
+    }
+    .hero .ctas {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.15s;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0a0a;
+    }
+    .btn-primary:hover { opacity: 0.9; text-decoration: none; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: #444; text-decoration: none; }
+
+    /* STATS */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin: 48px 0;
+      overflow: hidden;
+    }
+    .stat {
+      background: var(--surface);
+      padding: 24px;
+      text-align: center;
+    }
+    .stat .number {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+    .stat .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* SECTIONS */
+    section {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    section h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    section .section-sub {
+      color: var(--text-muted);
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+    }
+
+    /* FEATURE GRID */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .feature .icon {
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+    }
+    .feature h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .feature p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* OPERATIONS TABLE */
+    .ops-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .ops-table th {
+      text-align: left;
+      padding: 10px 16px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+    .ops-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ops-table tr:last-child td { border-bottom: none; }
+    .ops-table .op-name { font-weight: 500; }
+    .ops-table .op-example {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .check { color: var(--accent); }
+
+    /* CODE BLOCKS */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      overflow-x: auto;
+      margin: 16px 0;
+      position: relative;
+    }
+    .code-block .comment { color: #555; }
+    .code-block .command { color: var(--text); }
+    .code-block .highlight { color: var(--accent); }
+
+    /* USAGE EXAMPLES */
+    .examples {
+      display: grid;
+      gap: 12px;
+    }
+    .example {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .example .prompt {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: var(--text);
+      flex: 1;
+    }
+    .example .prompt span { color: var(--accent); }
+    .example .desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* FAQ */
+    .faq-list { display: grid; gap: 16px; }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+    }
+    .faq-item h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .faq-item p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    footer .footer-links {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    footer a { color: var(--text-muted); }
+    footer a:hover { color: var(--text); }
+
+    /* RESPONSIVE */
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 2rem; }
+      .hero .subtitle { font-size: 1rem; }
+      .stats { grid-template-columns: 1fr; }
+      .features { grid-template-columns: 1fr; }
+      .example { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .example .desc { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <div class="logo">💬 imessage-plugin</div>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#usage">Usage</a>
+        <a href="https://github.com/jondwillis/imessage-plugin">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <h1>Your chat history, one prompt away.</h1>
+      <p class="subtitle">Read-only access to macOS iMessage, SMS, and RCS from Claude Code. Browse conversations, search messages, and inspect attachments with natural language.</p>
+      <div class="ctas">
+        <a href="#install" class="btn btn-primary">Get started</a>
+        <a href="https://github.com/jondwillis/imessage-plugin" class="btn btn-secondary">View on GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat">
+        <div class="number">1</div>
+        <div class="label">Command</div>
+      </div>
+      <div class="stat">
+        <div class="number">0</div>
+        <div class="label">Writes ever</div>
+      </div>
+      <div class="stat">
+        <div class="number">100%</div>
+        <div class="label">Local</div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="container">
+      <h2>Every SQL query your messages need, in one command.</h2>
+      <p class="section-sub">A single <code>/imessage</code> command wraps the entire Messages database schema.</p>
+      <div class="features">
+        <div class="feature">
+          <div class="icon">💬</div>
+          <h3>Conversations</h3>
+          <p>List recent 1:1s and group chats, sorted by last activity. Search groups by display name, see members.</p>
+        </div>
+        <div class="feature">
+          <div class="icon">🔍</div>
+          <h3>Search</h3>
+          <p>Keyword search across all messages, or scoped to a single chat. Filter by date range. Reactions hidden by default.</p>
+        </div>
+        <div class="feature">
+          <div class="icon">👥</div>
+          <h3>Contacts</h3>
+          <p>Look up phone numbers or emails in your handle history. See who you've been talking to and when.</p>
+        </div>
+        <div class="feature">
+          <div class="icon">📎</div>
+          <h3>Attachments</h3>
+          <p>List attachments in any conversation. See filename, mime type, size, and creation date — read-only metadata.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <h2>Supported operations</h2>
+      <p class="section-sub">Everything the Messages SQLite schema exposes, read-only.</p>
+      <table class="ops-table">
+        <thead>
+          <tr>
+            <th>Object</th>
+            <th>Operation</th>
+            <th>Supported</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="op-name">Conversations</td><td>List recent, Search by display name</td><td class="check">&#10003;</td></tr>
+          <tr><td class="op-name">Messages</td><td>Read paginated, Keyword search, Date-range filter</td><td class="check">&#10003;</td></tr>
+          <tr><td class="op-name">Contacts</td><td>Lookup, List recent, Last-message date</td><td class="check">&#10003;</td></tr>
+          <tr><td class="op-name">Group chats</td><td>List, Search, List members</td><td class="check">&#10003;</td></tr>
+          <tr><td class="op-name">Attachments</td><td>List, Metadata (name, mime, size)</td><td class="check">&#10003;</td></tr>
+          <tr><td class="op-name">Filters</td><td>Hide tapbacks, Handle NULL text</td><td class="check">&#10003;</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="container">
+      <h2>Install in 10 seconds.</h2>
+      <p class="section-sub">No npm. No config. No restart. First run needs Full Disk Access.</p>
+
+      <h3 style="font-size: 0.95rem; margin-bottom: 12px; font-weight: 600;">Claude Code</h3>
+      <div class="code-block">
+        <span class="comment"># Add the marketplace and install</span><br>
+        <span class="command">/plugin marketplace add </span><span class="highlight">jondwillis/imessage-plugin</span><br>
+        <span class="command">/plugin install </span><span class="highlight">imessage@jondwillis-imessage-plugin</span>
+      </div>
+
+      <h3 style="font-size: 0.95rem; margin: 24px 0 12px; font-weight: 600;">Or clone directly</h3>
+      <div class="code-block">
+        <span class="command">git clone https://github.com/jondwillis/imessage-plugin.git</span><br>
+        <span class="command">claude </span><span class="highlight">--plugin-dir</span><span class="command"> ./imessage-plugin</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="usage">
+    <div class="container">
+      <h2>Just say what you want.</h2>
+      <p class="section-sub">Claude picks the right SQL template and runs it read-only against your local chat.db.</p>
+      <div class="examples">
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> show my recent conversations</div>
+          <div class="desc">List</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> show messages from +15551234567</div>
+          <div class="desc">Read</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> search for "dinner" across all chats</div>
+          <div class="desc">Search</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> show messages from last week with john@example.com</div>
+          <div class="desc">Date filter</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> list my group chats</div>
+          <div class="desc">Groups</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> show attachments in my chat with Alice</div>
+          <div class="desc">Attachments</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> who are the members of "Family" group chat?</div>
+          <div class="desc">Members</div>
+        </div>
+        <div class="example">
+          <div class="prompt"><span>/imessage</span> next page</div>
+          <div class="desc">Paginate</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="container">
+      <h2>FAQ</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>How does it work under the hood?</h3>
+          <p>The plugin gives Claude a library of SQL query templates for <code>~/Library/Messages/chat.db</code>. When you describe what you want, Claude picks the right template, fills in your parameters, and runs it via <code>sqlite3 -readonly</code>. No intermediate server or API — it talks directly to the local SQLite database.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Why does it need Full Disk Access?</h3>
+          <p>macOS protects <code>~/Library/Messages/</code> behind the Full Disk Access permission gate. The first time you run a query, you'll get a permission error — grant Full Disk Access to your terminal (Terminal.app, iTerm, Ghostty, etc.) in System Settings &gt; Privacy &amp; Security &gt; Full Disk Access, then retry. This is a broader permission than most apps need; only install this plugin if you trust the terminal you're running Claude Code in.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Can it send, edit, or delete messages?</h3>
+          <p>No. Every query runs with <code>sqlite3 -readonly</code>, which opens the database in read-only mode. The plugin's tool access is scoped to <code>sqlite3</code> only — it cannot run arbitrary shell commands, and it cannot open a writable handle to the database.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Why don't my contact names show up?</h3>
+          <p>The Messages database stores phone numbers and emails (called "handles"), not names. Contact names live in a separate AddressBook database that this plugin doesn't touch. When you ask about "Alice," Claude will list recent handles so you can identify the right number or email.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What about tapbacks, reactions, and stickers?</h3>
+          <p>Tapbacks (👍, ❤️) and reaction removals are excluded by default — they'd flood results with noise. If you want to see them, ask explicitly ("show reactions on this message"). Stickers and other rich media show up as attachments.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is it private? Does my message data leave my machine?</h3>
+          <p>Queries and results run entirely locally between Claude Code and your machine. That said, any message text you ask Claude to read becomes part of your Claude conversation, which means it's sent to whichever model you're using. Keep this in mind when querying sensitive threads — and don't install this plugin on a shared machine.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/jondwillis/imessage-plugin">GitHub</a>
+        <a href="https://github.com/jondwillis/imessage-plugin/blob/main/LICENSE">MIT License</a>
+        <a href="https://github.com/jondwillis/imessage-plugin/issues">Issues</a>
+      </div>
+      <p>Built for Claude Code. Made on macOS.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

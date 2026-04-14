@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "jondwillis-imessage-plugin",
+  "description": "macOS iMessage reader plugin for Claude Code",
+  "owner": {
+    "name": "Jon Williams",
+    "email": "jon@jondwillis.com"
+  },
+  "plugins": [
+    {
+      "name": "imessage",
+      "description": "Read-only access to macOS iMessage/SMS/RCS conversations via the Messages SQLite database",
+      "category": "productivity",
+      "source": "./",
+      "homepage": "https://github.com/jondwillis/imessage-plugin"
+    }
+  ]
+}

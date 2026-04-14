@@ -1,0 +1,10 @@
+{
+  "name": "imessage",
+  "version": "1.0.0",
+  "description": "Read-only access to macOS iMessage/SMS conversations via the Messages SQLite database",
+  "author": {
+    "name": "Jon"
+  },
+  "license": "MIT",
+  "keywords": ["imessage", "messages", "macos", "sqlite", "sms", "rcs", "chat"]
+}
