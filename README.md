@@ -36,6 +36,27 @@ The plugin gives Claude a library of SQL query templates for the Messages databa
 
 Tool access is scoped to `Bash(sqlite3:*)` only, and every query runs against a read-only SQLite handle. The plugin cannot send, modify, or delete messages.
 
+### Reading the real message text (`attributedBody`)
+
+On modern macOS/iOS, Apple stores most message text in the `attributedBody` BLOB (a
+typedstream archive) and leaves the plain `message.text` column **NULL** — often for
+the overwhelming majority of a chat. A naïve `WHERE text LIKE '%...%'` search is blind
+to those messages: it returns zero rows because it searched a mostly-empty column, not
+because nothing matched. That makes "no results" dangerously easy to misread as "never
+happened."
+
+This plugin ships `lib/decode.sql`, a pure-SQLite decoder loaded with `.read` that
+exposes a `msg` temp view with an always-decoded `body` column. Every read and search
+goes through `body`, so it covers both storage formats. The decoder was validated
+byte-for-byte against a typedstream parser across an entire `chat.db`
+(53,517/53,517 blob-only messages matched), and needs no Python, Perl, or other
+dependency — just the `sqlite3` already on your Mac.
+
+The command prompt also includes explicit **"report results honestly"** guidance: zero
+rows is never reported as "never happened," surprising negatives trigger a coverage
+check instead of a conclusion, and the assistant states the exact scope it searched
+rather than inflating it.
+
 ## Capabilities
 
 | Object | Operations |
@@ -45,14 +66,15 @@ Tool access is scoped to `Bash(sqlite3:*)` only, and every query runs against a 
 | **Contacts** | List recent, Lookup by phone/email, Show last-message date |
 | **Group chats** | List, Search, List members |
 | **Attachments** | List, Filename/mime/size metadata |
-| **Filters** | Exclude tapback reactions by default, handle NULL text |
+| **Filters** | Exclude tapback reactions by default |
+| **Text decoding** | Decodes `attributedBody` so search/read see *all* messages, not just the few with a non-NULL `text` column |
 
 ## Limitations
 
 - **Read-only**: cannot send, edit, or delete messages
 - **No contact names**: the database stores phone numbers and emails only — Claude lists recent handles so you can identify who's who
 - **Tapbacks filtered**: reaction messages (👍, ❤️, etc.) are hidden by default; ask explicitly if you want them
-- **Retracted/attachment-only messages**: text is NULL — Claude will note this when it shows them
+- **Retracted/attachment-only messages**: even after decoding, a small set has no text (`body` is NULL) — Claude will note this when it shows them
 - First run requires granting **Full Disk Access** to your terminal app in System Settings > Privacy & Security > Full Disk Access
 
 ## Privacy

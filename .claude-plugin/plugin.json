@@ -1,6 +1,6 @@
 {
   "name": "imessage",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Read-only access to macOS iMessage/SMS conversations via the Messages SQLite database",
   "author": {
     "name": "Jon"

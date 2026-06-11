@@ -1,2 +1,5 @@
 .DS_Store
 .claude/*.local.md
+# Local Claude Code session state (plugin enablement, waggledance logs) — not plugin content
+.claude/settings.json
+.claude/.waggledance/
