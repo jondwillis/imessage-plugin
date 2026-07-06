@@ -3,7 +3,7 @@
   "name": "jondwillis-imessage-plugin",
   "description": "macOS iMessage reader plugin for Claude Code",
   "owner": {
-    "name": "Jon Williams",
+    "name": "Jon Willis",
     "email": "jon@jondwillis.com"
   },
   "plugins": [
